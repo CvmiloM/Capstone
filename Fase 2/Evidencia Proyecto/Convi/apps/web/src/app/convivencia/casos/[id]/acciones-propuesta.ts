@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { crearClienteServidor } from "@/lib/supabase/servidor";
 import type { EstadoAccion } from "./acciones";
+import { conCaso } from "../../protocolos/contexto-caso";
 
 // PB-124 (HU-105): la API busca en el reglamento, le pide a la IA los pasos y
 // guarda la propuesta como protocolo no oficial en borrador. Después se revisa
@@ -47,7 +48,11 @@ export async function pedirPropuestaProtocolo(
   } | null;
   if (respuesta.ok && datos?.version_id && UUID.test(datos.version_id))
     redirect(
-      `/convivencia/protocolos/versiones/${datos.version_id}?aviso=propuesta`,
+      // Lleva el caso para que la propuesta tenga "Volver al caso" y lo siga al publicar.
+      conCaso(
+        `/convivencia/protocolos/versiones/${datos.version_id}?aviso=propuesta`,
+        casoId,
+      ),
     );
   // HU-113: si la IA no está disponible o la propuesta no cumplió las reglas,
   // la API lo explica y el caso sigue igual.
