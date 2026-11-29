@@ -1,10 +1,28 @@
-# CONVI
+<p align="center">
+  <a href="https://www.convi.tech"><img src=".github/assets/convi-banner.png" alt="Convi, convivencia escolar ordenada y trazable para colegios de Chile" width="100%"></a>
+</p>
 
-**Plataforma de seguimiento y trazabilidad de situaciones de convivencia escolar**
+<h3 align="center">Alertas automáticas · casos con protocolos · IA local que cita el reglamento</h3>
 
-Proyecto APT de Ingeniería en Informática · Duoc UC, sede San Andrés de Concepción · Asignatura Capstone (APT122)
+<p align="center">
+  Plataforma web de convivencia escolar hecha con <b>Next.js + NestJS + Supabase</b>: registro de situaciones, alertas automáticas, casos con protocolos, un portal para apoderados y una IA local que responde citando el reglamento de cada escuela
+</p>
 
-**Plataforma publicada:** [convi.tech](https://convi.tech)
+<p align="center">
+  <img alt="Next.js 16" src="https://img.shields.io/badge/Next.js-16-13254a?logo=nextdotjs&logoColor=white">
+  <img alt="React 19" src="https://img.shields.io/badge/React-19-13254a?logo=react&logoColor=61DAFB">
+  <img alt="NestJS 12" src="https://img.shields.io/badge/NestJS-12-e0234e?logo=nestjs&logoColor=white">
+  <img alt="TypeScript en la web y la API" src="https://img.shields.io/badge/TypeScript-web%20y%20API-3178c6?logo=typescript&logoColor=white">
+  <img alt="Supabase con PostgreSQL y pgvector" src="https://img.shields.io/badge/Supabase-PostgreSQL%20%2B%20pgvector-2b8a62?logo=supabase&logoColor=white">
+  <img alt="Azure Container Apps" src="https://img.shields.io/badge/Azure-Container%20Apps-0078d4">
+  <img alt="IA local con Ollama" src="https://img.shields.io/badge/IA%20local-Ollama-f7b815?logo=ollama&logoColor=white">
+  <a href="https://www.convi.tech"><img alt="Estado: en producción" src="https://img.shields.io/badge/estado-en%20producci%C3%B3n-4fbf8b"></a>
+  <img alt="Duoc UC, Capstone APT122" src="https://img.shields.io/badge/Duoc%20UC-Capstone%20APT122-f7b815">
+</p>
+
+<p align="center">
+  <a href="https://www.convi.tech"><b>www.convi.tech</b></a> · Proyecto APT de Ingeniería en Informática · Duoc UC, sede San Andrés de Concepción
+</p>
 
 ---
 
