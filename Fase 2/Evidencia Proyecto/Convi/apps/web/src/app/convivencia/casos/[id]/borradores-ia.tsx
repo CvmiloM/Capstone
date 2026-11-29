@@ -70,9 +70,8 @@ export function BorradoresIA({
   return (
     <div id="borradores" className="space-y-5">
       <p className="text-sm text-muted-foreground">
-        Son textos de apoyo para revisar y corregir: un borrador nunca es un
-        informe publicado ni se agrega como evidencia, y el acta firmada se
-        adjunta en el encuentro, como siempre.
+        La IA prepara un borrador de informe para que puedas revisarlo y
+        corregirlo antes de usarlo.
       </p>
 
       {vigentes.length === 0 ? (

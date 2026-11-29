@@ -5,9 +5,11 @@ import { claseBotonPrimario, claseBotonSecundario } from "./formulario";
 
 /** Conserva la acción y el botón original del formulario después de confirmar. */
 export function ConfirmarEnvio({
+  titulo = "Confirma la acción",
   mensaje,
   children,
 }: {
+  titulo?: string;
   mensaje?: string;
   children: ReactNode;
 }) {
@@ -40,12 +42,13 @@ export function ConfirmarEnvio({
       <dialog
         ref={dialogo}
         aria-labelledby={id}
+        aria-describedby={`${id}-mensaje`}
         className="m-auto w-[calc(100%_-_2rem)] max-w-md rounded-2xl border border-border bg-card p-6 text-foreground shadow-xl backdrop:bg-foreground/35"
       >
         <h2 id={id} className="font-titulo text-xl font-semibold">
-          Confirma la acción
+          {titulo}
         </h2>
-        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+        <p id={`${id}-mensaje`} className="mt-3 text-sm leading-relaxed text-muted-foreground">
           {mensaje}
         </p>
         <div className="mt-6 flex flex-wrap justify-end gap-3">

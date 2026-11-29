@@ -121,7 +121,7 @@ const AVISOS: Record<string, string> = {
     "Revisaste la entrega: el correo muestra lo último que informó el servicio de correo. Si sigue Enviado, todavía no confirma que llegó.",
   // PB-125 y PB-126 (HU-106 y HU-107): borradores de acta e informe con IA.
   "borrador-ia":
-    "La IA preparó el borrador y quedó marcado como generado con IA y pendiente de revisión: no es un acta firmada ni un informe publicado",
+    "La IA preparó el borrador del informe y quedó pendiente de revisión.",
   "borrador-editado":
     "Guardaste la corrección como una nueva edición, el texto anterior se conserva",
   "borrador-revisado":
@@ -299,7 +299,7 @@ export default async function PaginaCaso({
           )}
           {seccion === "ia" && borradores?.ok && (
             <Seccion
-              titulo="Borradores de acta e informe con IA"
+              titulo="Generar informes con IA"
               className="lg:col-span-3"
             >
               <BorradoresIA
