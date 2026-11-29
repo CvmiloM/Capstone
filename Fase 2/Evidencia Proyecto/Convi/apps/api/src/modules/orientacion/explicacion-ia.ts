@@ -1,5 +1,5 @@
 import { ErrorIA } from '../normativa/consulta.js';
-import { cruzaLimite } from './orientacion.js';
+import { limiteCruzado, motivoLimite } from './orientacion.js';
 
 // PB-122 y PB-123 (HU-104): la IA explica una alerta o la comparación entre
 // períodos usando solo los valores que calculó el servidor. Reglas sin base de
@@ -9,7 +9,15 @@ import { cruzaLimite } from './orientacion.js';
 // estén en el cálculo.
 
 /** El modelo escribió algo que no se puede mostrar: no se entrega nada. */
-export class ExplicacionRechazada extends Error {}
+export class ExplicacionRechazada extends Error {
+  /** Para el log: qué activó el filtro, sin el texto de la IA. */
+  constructor(
+    message: string,
+    readonly motivo?: string,
+  ) {
+    super(message);
+  }
+}
 
 /** Un valor calculado por CONVI que se muestra junto al texto de la IA. */
 export type ValorExplicado = {
@@ -376,10 +384,7 @@ export function mensajesExplicacion(
   ];
 }
 
-const plano = (t: string) =>
-  t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-
-// Predicciones sobre las cifras: además de los límites de cruzaLimite.
+// Predicciones sobre las cifras: además de los límites de limiteCruzado.
 const PREDICCIONES = [
   /\b(seguira|seguiran|aumentara|aumentaran|disminuira|disminuiran|subira|subiran|bajara|bajaran|empeorara|mejorara)\b/,
   /\bse espera que\b/,
@@ -461,13 +466,17 @@ export function interpretarExplicacion(
   if (parrafos.length === 0)
     throw new ErrorIA('El modelo no respondió en el formato pedido');
   const todo = parrafos.join('\n');
-  if (cruzaLimite(todo) || PREDICCIONES.some((p) => p.test(plano(todo))))
+  const limite = limiteCruzado(todo, { extra: PREDICCIONES });
+  if (limite)
     throw new ExplicacionRechazada(
       'La IA propuso un texto que clasifica, diagnostica o predice, y CONVI no lo mostró: los valores calculados por CONVI siguen siendo válidos y puedes intentarlo de nuevo',
+      motivoLimite(limite),
     );
-  if (cifrasAjenas(todo, contexto).length > 0)
+  const ajenas = cifrasAjenas(todo, contexto);
+  if (ajenas.length > 0)
     throw new ExplicacionRechazada(
       'La IA escribió una cifra que no está en el cálculo, y CONVI no la mostró: los valores calculados por CONVI siguen siendo válidos y puedes intentarlo de nuevo',
+      `cifras fuera del cálculo: ${ajenas.slice(0, 5).join(', ')}`,
     );
   return parrafos;
 }

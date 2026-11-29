@@ -81,9 +81,110 @@ const AFIRMACIONES_FUERA_DE_LIMITE = [
   /\balumn[oa] problema\b/,
 ];
 
-export function cruzaLimite(texto: string) {
+// Etiquetas clínicas: nunca se aceptan, aunque las diga el reglamento citado.
+const CLINICAS = [
+  /\btrastorno/,
+  /\b(tdah|asperger)\b/,
+  /\bautis(mo|ta)/,
+  /\b(psicopat|sociopat|patologi)/,
+];
+
+/** Lo que activó el filtro: el patrón y la palabra, nunca el texto completo. */
+export type LimiteCruzado = { patron: string; palabra: string };
+
+// Una negación cercana en la misma oración: "no diagnostica", "sin diagnosticar",
+// "ni predice", "no indica lo que pasará en el futuro". Hasta 4 palabras entre la
+// negación y la palabra, y la oración se corta en . : ; ! ? o "pero", "sino",
+// "aunque" y "porque", así "no hubo sanciones, pero tiene un trastorno" no pasa.
+const NEGACION =
+  /\b(?:no|ni|sin|nunca|tampoco|jamas)\b(?:[\s,]+[^\s,.:;!?]+){0,4}[\s,]+$/;
+const CORTE = /[.:;!?\n]|\b(?:pero|sino|aunque|porque)\b/g;
+
+function negada(t: string, indice: number) {
+  const antes = t.slice(Math.max(0, indice - 80), indice);
+  const cortes = [...antes.matchAll(CORTE)];
+  const ultimo = cortes.at(-1);
+  const oracion = ultimo ? antes.slice(ultimo.index + ultimo[0].length) : antes;
+  return NEGACION.test(oracion);
+}
+
+const escapar = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** La palabra completa donde está la coincidencia: "reincid" → "reincidencia". */
+function palabraEn(t: string, inicio: number, fin: number) {
+  let final = fin;
+  while (final < t.length && /[a-z0-9ñ]/.test(t[final])) final++;
+  return t.slice(inicio, final).trim();
+}
+
+/**
+ * Revisa lo que escribió el modelo y devuelve el primer límite que cruza, o null.
+ * - Una frase negada ("no diagnostica", "sin predecir") no cruza el límite.
+ * - Con `permitidas`, el texto de las fuentes que cita: una palabra que el
+ *   reglamento usa ("reincidencia", "objetos peligrosos") se acepta, salvo las
+ *   etiquetas clínicas, porque la IA está repitiendo la regla de la escuela.
+ * - `extra` suma patrones propios de cada uso, como las predicciones.
+ */
+export function limiteCruzado(
+  texto: string,
+  opciones: { permitidas?: string; extra?: RegExp[] } = {},
+): LimiteCruzado | null {
   const t = plano(texto);
-  return AFIRMACIONES_FUERA_DE_LIMITE.some((patron) => patron.test(t));
+  const permitidas = opciones.permitidas ? plano(opciones.permitidas) : null;
+  for (const patron of [
+    ...AFIRMACIONES_FUERA_DE_LIMITE,
+    ...(opciones.extra ?? []),
+  ]) {
+    const global = new RegExp(patron.source, 'g');
+    for (const m of t.matchAll(global)) {
+      if (negada(t, m.index)) continue;
+      const palabra = palabraEn(t, m.index, m.index + m[0].length);
+      if (
+        permitidas &&
+        !CLINICAS.some((c) => c.source === patron.source) &&
+        new RegExp(`(?<![a-z0-9ñ])${escapar(palabra)}(?![a-z0-9ñ])`).test(
+          permitidas,
+        )
+      )
+        continue;
+      return { patron: patron.source, palabra };
+    }
+  }
+  return null;
+}
+
+export function cruzaLimite(texto: string) {
+  return limiteCruzado(texto) !== null;
+}
+
+/** Cómo se anota en el log lo que activó el filtro, sin el texto de la IA. */
+export const motivoLimite = (l: LimiteCruzado) =>
+  `patrón /${l.patron}/ con la palabra "${l.palabra}"`;
+
+/** El motivo de un rechazo para el log, o el comienzo de su mensaje. */
+export function motivoDe(error: unknown) {
+  const motivo = (error as { motivo?: unknown } | null)?.motivo;
+  if (typeof motivo === 'string' && motivo) return motivo;
+  return error instanceof Error ? error.message.split(',')[0] : 'sin detalle';
+}
+
+/**
+ * Pide a la IA y revisa: si CONVI rechaza lo que escribió, avisa y lo pide una
+ * vez más, porque el modelo redacta distinto en cada intento. Los errores que no
+ * son un rechazo, como la IA caída, no se reintentan.
+ */
+export async function conUnReintento<T>(
+  intento: () => Promise<T>,
+  esRechazo: (error: unknown) => boolean,
+  avisar: (error: unknown) => void,
+): Promise<T> {
+  try {
+    return await intento();
+  } catch (error) {
+    if (!esRechazo(error)) throw error;
+    avisar(error);
+    return intento();
+  }
 }
 
 // ---------------------------------------------------------------------------

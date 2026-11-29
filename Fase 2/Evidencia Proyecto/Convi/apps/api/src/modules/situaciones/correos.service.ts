@@ -13,6 +13,8 @@ import { CuentaService } from '../../database/cuenta.service.js';
 import { ErrorIA, MODELO_GENERACION } from '../normativa/consulta.js';
 import { configuracionGeneracion, generar } from '../normativa/generacion.js';
 import {
+  conUnReintento,
+  motivoDe,
   pideCruzarLimite,
   TEXTO_LIMITE,
   type PersonaCaso,
@@ -187,7 +189,11 @@ export class CorreosService {
     cuerpo: unknown,
   ): Promise<{ id: string; estado: string }> {
     const { clave_envio, con_advertencia } = validarEnvio(cuerpo);
-    const reserva = await this.cuentas.operar<{ id: string; estado: string; correo?: CorreoSaliente }>(
+    const reserva = await this.cuentas.operar<{
+      id: string;
+      estado: string;
+      correo?: CorreoSaliente;
+    }>(
       sesion,
       { tipo: 'establecimiento', perfiles: PERFILES },
       async (db) => {
@@ -283,7 +289,8 @@ export class CorreosService {
     try {
       ({ referencia } = await this.entregar(reserva.correo));
     } catch (error) {
-      const motivo = error instanceof ErrorEnvio ? error.motivo : 'SIN_RESPUESTA';
+      const motivo =
+        error instanceof ErrorEnvio ? error.motivo : 'SIN_RESPUESTA';
       this.logger.warn(`Resultado del servicio de correo: ${motivo}`);
       if (motivo !== 'SIN_RESPUESTA') {
         await this.operar(sesion, (db) =>
@@ -305,7 +312,9 @@ export class CorreosService {
         [correoId, referencia, clave_envio],
       );
       if (!guardado.rowCount)
-        throw new ConflictException('El envío requiere verificar su estado. No lo vuelvas a enviar.');
+        throw new ConflictException(
+          'El envío requiere verificar su estado. No lo vuelvas a enviar.',
+        );
       return { id: correoId, estado: 'ENVIADO' };
     });
   }
@@ -470,13 +479,24 @@ export class CorreosService {
         personas,
         solicitud.indicacion,
       );
-      borrador = interpretarCorreo(
-        await generar(mensajes, ESQUEMA_CORREO),
-        permitidos,
-        firma,
+      borrador = await conUnReintento(
+        async () =>
+          interpretarCorreo(
+            await generar(mensajes, ESQUEMA_CORREO),
+            permitidos,
+            firma,
+          ),
+        (error) => error instanceof CorreoRechazado,
+        (error) =>
+          this.logger.warn(
+            `Borrador de correo ${solicitudId} rechazado, se reintenta una vez: ${motivoDe(error)}`,
+          ),
       );
     } catch (error) {
       if (error instanceof CorreoRechazado) {
+        this.logger.warn(
+          `Borrador de correo ${solicitudId} no guardado: ${motivoDe(error)}`,
+        );
         await this.cerrar(
           sesion,
           solicitudId,

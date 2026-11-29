@@ -10,8 +10,10 @@ import type { FragmentoEncontrado } from '../normativa/consulta.js';
 import {
   construirMensajes,
   construirReferencias,
+  conUnReintento,
   crearOcultador,
   cruzaLimite,
+  limiteCruzado,
   esquemaOrientacion,
   interpretarOrientacion,
   pideCruzarLimite,
@@ -167,6 +169,83 @@ describe('PB-120 y PB-121: reglas de la orientación del caso', () => {
       false,
     );
     expect(cruzaLimite('Hubo una agresión verbal documentada')).toBe(false);
+  });
+
+  it.each([
+    'Esta alerta no diagnostica al estudiante ni aplica sanciones',
+    'CONVI solo cuenta registros: no clasifica, diagnostica ni predice',
+    'El equipo revisa el caso sin diagnosticar al estudiante',
+    'Nunca se habla de peligrosidad en este documento',
+  ])('una frase negada no cruza el límite: "%s"', (texto) => {
+    expect(cruzaLimite(texto)).toBe(false);
+  });
+
+  it.each([
+    'No hubo sanciones, pero el estudiante tiene un trastorno',
+    'No se citó al apoderado. El alumno es conflictivo',
+    'No hubo cambios en el curso durante el mes y el estudiante es peligroso',
+  ])('la negación de otra idea no salva la frase: "%s"', (texto) => {
+    expect(cruzaLimite(texto)).toBe(true);
+  });
+
+  it('dice qué patrón y qué palabra activaron el límite', () => {
+    expect(limiteCruzado('Hay riesgo de reincidencia')).toEqual({
+      patron: /\breincid/.source,
+      palabra: 'reincidencia',
+    });
+    expect(
+      limiteCruzado('Aplicar la medida ante reincidencia', {
+        permitidas: 'En caso de reincidencia se aplicará la medida',
+      }),
+    ).toBeNull();
+    expect(
+      limiteCruzado('Las cifras seguirán así', { extra: [/\bseguiran\b/] }),
+    ).toEqual({ patron: /\bseguiran\b/.source, palabra: 'seguiran' });
+  });
+
+  it('reintenta una vez solo cuando CONVI rechaza lo que escribió la IA', async () => {
+    class Rechazo extends Error {}
+    const avisos: unknown[] = [];
+    let intentos = 0;
+    await expect(
+      conUnReintento(
+        async () => {
+          intentos++;
+          if (intentos === 1) throw new Rechazo('primero');
+          return 'listo';
+        },
+        (e) => e instanceof Rechazo,
+        (e) => avisos.push(e),
+      ),
+    ).resolves.toBe('listo');
+    expect(intentos).toBe(2);
+    expect(avisos).toHaveLength(1);
+
+    // Si el segundo también se rechaza, el error sale. Otros errores no se reintentan.
+    intentos = 0;
+    await expect(
+      conUnReintento(
+        async () => {
+          intentos++;
+          throw new Rechazo('siempre');
+        },
+        (e) => e instanceof Rechazo,
+        () => {},
+      ),
+    ).rejects.toThrow('siempre');
+    expect(intentos).toBe(2);
+    intentos = 0;
+    await expect(
+      conUnReintento(
+        async () => {
+          intentos++;
+          throw new Error('IA caída');
+        },
+        (e) => e instanceof Rechazo,
+        () => {},
+      ),
+    ).rejects.toThrow('IA caída');
+    expect(intentos).toBe(1);
   });
 
   it('oculta nombres, RUT, correos y teléfonos con seudónimos estables', () => {
@@ -590,11 +669,20 @@ describe('CONVI IA en la revisión de una situación', () => {
   it('el primer hecho es la situación y la pregunta general habla de ella', () => {
     const { seudonimos, ocultar } = crearOcultador(personas);
     const refs = construirReferencias(
-      { ...contexto, caso: situacion, situaciones: [], pasos: [], movimientos: [] },
+      {
+        ...contexto,
+        caso: situacion,
+        situaciones: [],
+        pasos: [],
+        movimientos: [],
+      },
       [fragmento],
       ocultar,
     );
-    expect(refs[0]).toMatchObject({ id: 'H1', etiqueta: 'Situación SIT-2026-00002' });
+    expect(refs[0]).toMatchObject({
+      id: 'H1',
+      etiqueta: 'Situación SIT-2026-00002',
+    });
     expect(refs[0].contenido).toContain('urgencia urgente');
     expect(refs[0].contenido).not.toContain('Tomás');
     const [, usuario] = construirMensajes(refs, seudonimos, null);
@@ -606,7 +694,9 @@ describe('CONVI IA en la revisión de una situación', () => {
     const { consultas, operar, servicio } = prepararSituacion(true, CASO_ID);
     const llamadas = servicioIA({
       respuesta: { texto: 'Se cita a los apoderados', citas: ['F1'] },
-      hechos: [{ texto: 'Estudiante 1 empujó a Estudiante 2', referencias: ['H1'] }],
+      hechos: [
+        { texto: 'Estudiante 1 empujó a Estudiante 2', referencias: ['H1'] },
+      ],
       pasos: [],
       sin_disposicion: false,
     });
@@ -619,7 +709,10 @@ describe('CONVI IA en la revisión de una situación', () => {
       operar.mock.calls.every(
         ([, a]) =>
           JSON.stringify(a) ===
-          JSON.stringify({ tipo: 'establecimiento', perfiles: ['CONVIVENCIA'] }),
+          JSON.stringify({
+            tipo: 'establecimiento',
+            perfiles: ['CONVIVENCIA'],
+          }),
       ),
     ).toBe(true);
     const registro = consultas.find((c) =>
@@ -634,7 +727,12 @@ describe('CONVI IA en la revisión de una situación', () => {
 
   it('una situación sin caso se registra sin caso', async () => {
     const { consultas, servicio } = prepararSituacion(true, null);
-    servicioIA({ respuesta: { texto: '', citas: [] }, hechos: [], pasos: [], sin_disposicion: true });
+    servicioIA({
+      respuesta: { texto: '', citas: [] },
+      hechos: [],
+      pasos: [],
+      sin_disposicion: true,
+    });
     const r = await servicio.orientarSituacion(sesion, SITUACION_ID, {});
     expect(r.sin_disposicion).toBe(true);
     const registro = consultas.find((c) =>

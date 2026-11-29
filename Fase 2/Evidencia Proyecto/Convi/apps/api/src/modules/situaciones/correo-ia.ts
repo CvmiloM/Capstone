@@ -1,7 +1,8 @@
 import { ErrorIA } from '../normativa/consulta.js';
 import {
   crearOcultador,
-  cruzaLimite,
+  limiteCruzado,
+  motivoLimite,
   type PersonaCaso,
 } from '../orientacion/orientacion.js';
 import { LARGO_MAXIMO_ASUNTO, LARGO_MAXIMO_CONTENIDO } from './correos.js';
@@ -13,7 +14,15 @@ import { LARGO_MAXIMO_ASUNTO, LARGO_MAXIMO_CONTENIDO } from './correos.js';
 // los nombres reales del apoderado y de sus estudiantes, y la firma.
 
 /** El modelo escribió algo que el correo no puede llevar: no se guarda nada. */
-export class CorreoRechazado extends Error {}
+export class CorreoRechazado extends Error {
+  /** Para el log: qué activó el filtro, sin el texto de la IA. */
+  constructor(
+    message: string,
+    readonly motivo?: string,
+  ) {
+    super(message);
+  }
+}
 
 export type PersonasCorreo = {
   /** Apoderado al que va el correo. */
@@ -133,9 +142,11 @@ export function interpretarCorreo(
   const cuerpo = typeof campos.cuerpo === 'string' ? campos.cuerpo.trim() : '';
   if (!asunto || !cuerpo)
     throw new ErrorIA('El modelo no respondió en el formato pedido');
-  if (cruzaLimite(asunto) || cruzaLimite(cuerpo))
+  const limite = limiteCruzado(asunto) ?? limiteCruzado(cuerpo);
+  if (limite)
     throw new CorreoRechazado(
       'La IA propuso un texto que clasifica, diagnostica o predice, y CONVI no lo guardó. Revisa la indicación o redacta el correo a mano.',
+      motivoLimite(limite),
     );
   const ajenos = [...`${asunto}\n${cuerpo}`.matchAll(ALIAS)]
     .map((m) => m[0])
@@ -143,6 +154,7 @@ export function interpretarCorreo(
   if (ajenos.length > 0)
     throw new CorreoRechazado(
       'La IA nombró a otra persona del caso en el correo, y CONVI no lo guardó para no compartir sus datos. Revisa la indicación o redacta el correo a mano.',
+      'un seudónimo de otra persona del caso',
     );
   const conNombres = (texto: string) =>
     texto.replace(ALIAS, (alias) => permitidos.get(alias) ?? alias);

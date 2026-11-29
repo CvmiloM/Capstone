@@ -15,6 +15,7 @@ import {
   mensajesExplicacion,
   type ValorExplicado,
 } from './explicacion-ia.js';
+import { conUnReintento, motivoDe } from './orientacion.js';
 
 // PB-122 y PB-123 (HU-104): registra la solicitud con el contexto que recibe la
 // IA, pide el texto a convi-ia y cierra el registro con el resultado, sin el
@@ -108,15 +109,24 @@ export async function explicarConIA(
   let parrafos: string[];
   try {
     configuracionGeneracion();
-    parrafos = interpretarExplicacion(
-      await generar(
-        mensajesExplicacion(pedido.tipo, contexto),
-        ESQUEMA_EXPLICACION,
-      ),
-      contexto,
+    parrafos = await conUnReintento(
+      async () =>
+        interpretarExplicacion(
+          await generar(
+            mensajesExplicacion(pedido.tipo, contexto),
+            ESQUEMA_EXPLICACION,
+          ),
+          contexto,
+        ),
+      (error) => error instanceof ExplicacionRechazada,
+      (error) =>
+        logger.warn(
+          `${que} ${solicitudId} rechazada, se reintenta una vez: ${motivoDe(error)}`,
+        ),
     );
   } catch (error) {
     if (error instanceof ExplicacionRechazada) {
+      logger.warn(`${que} ${solicitudId} no mostrada: ${motivoDe(error)}`);
       await cerrar(
         'COMPLETADO',
         `${que} no mostrada: ${error.message.split(',')[0]}`,

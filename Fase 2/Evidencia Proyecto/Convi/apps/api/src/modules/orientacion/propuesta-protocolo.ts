@@ -1,5 +1,9 @@
 import { ErrorIA, type FragmentoEncontrado } from '../normativa/consulta.js';
-import { cruzaLimite, type ContextoCaso } from './orientacion.js';
+import {
+  limiteCruzado,
+  motivoLimite,
+  type ContextoCaso,
+} from './orientacion.js';
 
 // PB-124 (HU-105): propuesta de protocolo con IA cuando el caso no tiene un
 // protocolo oficial. Reglas sin base de datos ni red: qué recibe la IA, qué
@@ -10,7 +14,15 @@ import { cruzaLimite, type ContextoCaso } from './orientacion.js';
 // documento de origen para publicarla (CA3).
 
 /** El modelo escribió algo que la propuesta no puede llevar: no se guarda. */
-export class PropuestaRechazada extends Error {}
+export class PropuestaRechazada extends Error {
+  /** Para el log: qué activó el filtro, sin el texto de la IA. */
+  constructor(
+    message: string,
+    readonly motivo?: string,
+  ) {
+    super(message);
+  }
+}
 
 export const MAXIMO_PASOS = 10;
 const LARGO_NOMBRE_PROTOCOLO = 200;
@@ -226,19 +238,40 @@ export function interpretarPropuesta(
   if (pasos.length === 0)
     throw new PropuestaRechazada(
       'La IA no propuso pasos con fuentes del reglamento, y CONVI no guardó la propuesta: inténtalo de nuevo o prepara el protocolo a mano',
+      'ningún paso con una fuente válida',
     );
 
+  // Cada paso se revisa con el reglamento que cita: si el fragmento dice
+  // "reincidencia", el paso que lo repite no etiqueta a nadie. El nombre se
+  // revisa con todas las fuentes que usa la propuesta.
+  const contenidoDe = (ids: string[]) =>
+    ids.map((id) => porId.get(id)!.contenido).join('\n');
+  const revisiones = [
+    {
+      texto: nombre,
+      permitidas: contenidoDe([...new Set(pasos.flatMap((p) => p.fuentes))]),
+    },
+    ...pasos.map((p) => ({
+      texto: `${p.nombre}\n${p.descripcion}`,
+      permitidas: contenidoDe(p.fuentes),
+    })),
+  ];
+  for (const { texto: revisado, permitidas } of revisiones) {
+    const limite = limiteCruzado(revisado, { permitidas });
+    if (limite)
+      throw new PropuestaRechazada(
+        'La IA propuso un texto que clasifica, diagnostica o predice, y CONVI no guardó la propuesta: inténtalo de nuevo o prepara el protocolo a mano',
+        motivoLimite(limite),
+      );
+  }
   const todo = [
     nombre,
     ...pasos.flatMap((p) => [p.nombre, p.descripcion]),
   ].join('\n');
-  if (cruzaLimite(todo))
-    throw new PropuestaRechazada(
-      'La IA propuso un texto que clasifica, diagnostica o predice, y CONVI no guardó la propuesta: inténtalo de nuevo o prepara el protocolo a mano',
-    );
   if (ALIAS.test(todo))
     throw new PropuestaRechazada(
       'La IA nombró a personas del caso en un protocolo que debe ser general, y CONVI no guardó la propuesta: inténtalo de nuevo o prepara el protocolo a mano',
+      'un seudónimo del caso en el texto',
     );
 
   const usadas = [...new Set(pasos.flatMap((p) => p.fuentes))]

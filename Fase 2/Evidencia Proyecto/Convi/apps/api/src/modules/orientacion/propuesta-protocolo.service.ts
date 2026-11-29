@@ -15,7 +15,12 @@ import { buscarFragmentosNormativa } from '../normativa/busqueda.js';
 import { ErrorIA, MODELO_GENERACION } from '../normativa/consulta.js';
 import { configuracionGeneracion, generar } from '../normativa/generacion.js';
 import { LARGO_MAXIMO_NOTAS } from '../protocolos/protocolo.js';
-import { crearOcultador, textoBusqueda } from './orientacion.js';
+import {
+  conUnReintento,
+  crearOcultador,
+  motivoDe,
+  textoBusqueda,
+} from './orientacion.js';
 import { leerCaso } from './orientacion.service.js';
 import {
   descripcionConFuentes,
@@ -98,12 +103,20 @@ export class PropuestaProtocoloService {
       if (encontrados.length === 0)
         throw new PropuestaRechazada(TEXTO_SIN_FUENTES);
       const fuentes = fuentesDe(encontrados);
-      const propuesta = interpretarPropuesta(
-        await generar(
-          mensajesPropuesta(contexto, fuentes, ocultar),
-          esquemaPropuesta(fuentes),
-        ),
-        fuentes,
+      const propuesta = await conUnReintento(
+        async () =>
+          interpretarPropuesta(
+            await generar(
+              mensajesPropuesta(contexto, fuentes, ocultar),
+              esquemaPropuesta(fuentes),
+            ),
+            fuentes,
+          ),
+        (error) => error instanceof PropuestaRechazada,
+        (error) =>
+          this.logger.warn(
+            `Propuesta de protocolo ${solicitudId} rechazada, se reintenta una vez: ${motivoDe(error)}`,
+          ),
       );
 
       resultado = await this.operar(sesion, async (db) => {
@@ -167,6 +180,9 @@ export class PropuestaProtocoloService {
       });
     } catch (error) {
       if (error instanceof PropuestaRechazada) {
+        this.logger.warn(
+          `Propuesta de protocolo ${solicitudId} no guardada: ${motivoDe(error)}`,
+        );
         await this.cerrar(
           sesion,
           solicitudId,

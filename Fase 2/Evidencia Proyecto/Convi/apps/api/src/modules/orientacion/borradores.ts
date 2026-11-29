@@ -2,7 +2,8 @@ import { BadRequestException } from '@nestjs/common';
 import { ErrorIA } from '../normativa/consulta.js';
 import { cifrasAjenas } from './explicacion-ia.js';
 import {
-  cruzaLimite,
+  limiteCruzado,
+  motivoLimite,
   type ContextoCaso,
   type Seudonimo,
 } from './orientacion.js';
@@ -19,7 +20,15 @@ import {
 // revisando y corrigiendo, por eso el tipo ACTA se conserva.
 
 /** El modelo escribió algo que el borrador no puede llevar: no se guarda nada. */
-export class BorradorRechazado extends Error {}
+export class BorradorRechazado extends Error {
+  /** Para el log: qué activó el filtro, sin el texto de la IA. */
+  constructor(
+    message: string,
+    readonly motivo?: string,
+  ) {
+    super(message);
+  }
+}
 
 export const TIPOS_BORRADOR = ['ACTA', 'INFORME'] as const;
 export type TipoBorrador = (typeof TIPOS_BORRADOR)[number];
@@ -60,7 +69,8 @@ export function validarSolicitudBorrador(cuerpo: unknown): {
   if (!tipo) errores.tipo = 'CONVI solo prepara borradores de informe del caso';
   const valor = datos.actuacion_id;
   if (valor !== undefined && valor !== null && valor !== '')
-    errores.actuacion_id = 'El informe es del caso completo, sin elegir una actuación';
+    errores.actuacion_id =
+      'El informe es del caso completo, sin elegir una actuación';
   if (!tipo || Object.keys(errores).length > 0)
     throw new BadRequestException({
       mensaje: 'Revisa los datos marcados, no se pidió el borrador',
@@ -331,9 +341,6 @@ const PREDICCIONES = [
   /\bprobablemente\b/,
 ];
 
-const plano = (t: string) =>
-  t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-
 const recortar = (valor: string, largo: number) =>
   valor.length > largo ? `${valor.slice(0, largo - 1).trimEnd()}…` : valor;
 
@@ -377,20 +384,25 @@ export function interpretarBorrador(
   const todo = [titulo, ...apartados.flatMap((a) => [a.titulo, a.texto])].join(
     '\n',
   );
-  if (cruzaLimite(todo) || PREDICCIONES.some((p) => p.test(plano(todo))))
+  const limite = limiteCruzado(todo, { extra: PREDICCIONES });
+  if (limite)
     throw new BorradorRechazado(
       'La IA propuso un texto que clasifica, diagnostica o predice, y CONVI no lo guardó: inténtalo de nuevo o redacta el documento a mano',
+      motivoLimite(limite),
     );
   const nombres = new Map(seudonimos.map((s) => [s.alias, s.nombre]));
   if ([...todo.matchAll(ALIAS)].some((m) => !nombres.has(m[0])))
     throw new BorradorRechazado(
       'La IA nombró a una persona que no está en el caso, y CONVI no guardó el borrador: inténtalo de nuevo o redacta el documento a mano',
+      'un seudónimo que no está en el caso',
     );
   // Los seudónimos y las listas al inicio de una línea no son cifras del caso.
   const sinAlias = todo.replace(ALIAS, '').replace(/^\s*\d+[.)]\s/gm, '');
-  if (cifrasAjenas(sinAlias, contexto).length > 0)
+  const ajenas = cifrasAjenas(sinAlias, contexto);
+  if (ajenas.length > 0)
     throw new BorradorRechazado(
       'La IA escribió una fecha o una cifra que no está en el caso, y CONVI no guardó el borrador: inténtalo de nuevo o redacta el documento a mano',
+      `cifras fuera del caso: ${ajenas.slice(0, 5).join(', ')}`,
     );
 
   const conNombres = (valor: string) =>

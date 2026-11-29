@@ -180,6 +180,70 @@ describe('Revisión de la propuesta', () => {
     },
   );
 
+  it('acepta una palabra del límite si la dice el fragmento que cita el paso', () => {
+    const conReincidencia = fuentesDe([
+      fragmento(
+        'En caso de reincidencia, el encargado de convivencia citará al apoderado y aplicará la medida formativa que corresponda.',
+        20,
+      ),
+      fragmento('Se registrará por escrito cada entrevista.', 21),
+    ]);
+    const reincidencia = paso({
+      nombre: 'Medida ante reincidencia',
+      descripcion:
+        'Si hay reincidencia, el encargado de convivencia cita al apoderado y aplica la medida formativa',
+      plazo_dias: null,
+    });
+    expect(
+      interpretarPropuesta(
+        respuesta({
+          nombre: 'Protocolo ante acoso escolar',
+          pasos: [reincidencia],
+        }),
+        conReincidencia,
+      ).pasos,
+    ).toHaveLength(1);
+    // Citando un fragmento que no dice "reincidencia", la palabra no pasa.
+    expect(() =>
+      interpretarPropuesta(
+        respuesta({
+          nombre: 'Protocolo ante acoso escolar',
+          pasos: [{ ...reincidencia, fuentes: ['F2'] }],
+        }),
+        conReincidencia,
+      ),
+    ).toThrow(PropuestaRechazada);
+  });
+
+  it('una etiqueta clínica no pasa aunque la diga el reglamento', () => {
+    const clinica = fuentesDe([
+      fragmento(
+        'Si se sospecha un trastorno, el encargado de convivencia deriva a un especialista externo.',
+        30,
+      ),
+    ]);
+    let rechazo: unknown;
+    try {
+      interpretarPropuesta(
+        respuesta({
+          nombre: 'Protocolo',
+          pasos: [
+            paso({
+              descripcion: 'Determinar si el estudiante tiene un trastorno',
+              plazo_dias: null,
+            }),
+          ],
+        }),
+        clinica,
+      );
+    } catch (error) {
+      rechazo = error;
+    }
+    expect(rechazo).toBeInstanceOf(PropuestaRechazada);
+    // El motivo va al log: el patrón y la palabra, sin el texto de la IA.
+    expect((rechazo as PropuestaRechazada).motivo).toContain('"trastorno"');
+  });
+
   it('una respuesta sin el formato pedido cuenta como falla de la IA', () => {
     for (const malo of [
       'no es json',

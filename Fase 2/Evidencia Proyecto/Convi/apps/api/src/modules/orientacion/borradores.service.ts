@@ -25,7 +25,12 @@ import {
   type CifrasCaso,
   type TipoBorrador,
 } from './borradores.js';
-import { crearOcultador, type PersonaCaso } from './orientacion.js';
+import {
+  conUnReintento,
+  crearOcultador,
+  motivoDe,
+  type PersonaCaso,
+} from './orientacion.js';
 import { leerCaso } from './orientacion.service.js';
 
 const NO_EXISTE = 'El borrador no existe.';
@@ -204,13 +209,24 @@ export class BorradoresService {
     let borrador: { titulo: string; contenido: string };
     try {
       configuracionGeneracion();
-      borrador = interpretarBorrador(
-        await generar(mensajes, ESQUEMA_BORRADOR),
-        contexto,
-        seudonimos,
+      borrador = await conUnReintento(
+        async () =>
+          interpretarBorrador(
+            await generar(mensajes, ESQUEMA_BORRADOR),
+            contexto,
+            seudonimos,
+          ),
+        (error) => error instanceof BorradorRechazado,
+        (error) =>
+          this.logger.warn(
+            `${que} ${solicitudId} rechazado, se reintenta una vez: ${motivoDe(error)}`,
+          ),
       );
     } catch (error) {
       if (error instanceof BorradorRechazado) {
+        this.logger.warn(
+          `${que} ${solicitudId} no guardado: ${motivoDe(error)}`,
+        );
         await this.cerrar(
           sesion,
           solicitudId,
