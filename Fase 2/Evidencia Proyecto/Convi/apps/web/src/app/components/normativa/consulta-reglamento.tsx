@@ -1,10 +1,10 @@
 "use client";
 
-import { AvisoRespuestaIA } from "@/app/components/normativa/aviso-respuesta-ia";
+import { ConfirmarEnvio } from "@/app/components/confirmar-envio";
 import { FormularioConCarga } from "@/app/components/actividad";
 
 import { EnlaceConCarga as Link } from "@/app/components/actividad";
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   AvisoError,
   BotonEnviar,
@@ -23,6 +23,7 @@ const FASES_ESPERA = ["buscando", "pensando", "escribiendo"] as const;
 
 const estadoInicial: EstadoConsulta = {};
 const LARGO_MAXIMO = 1000;
+const sinSuscripcion = () => () => {};
 
 // Refinamientos de Convivencia, sección 10.1: preguntas frecuentes con una
 // parte entre corchetes que se completa, sin datos de estudiantes.
@@ -61,6 +62,8 @@ export function ConsultaReglamento() {
     estadoInicial,
   );
   const resultado = estado.resultado;
+  // El formulario necesita JavaScript para confirmar antes de reemplazar una respuesta.
+  const interactivo = useSyncExternalStore(sinSuscripcion, () => true, () => false);
   const [paso, setPaso] = useState(0);
   const pregunta = useRef<HTMLTextAreaElement>(null);
 
@@ -98,82 +101,95 @@ export function ConsultaReglamento() {
 
   return (
     <div className="space-y-6">
-      <AvisoRespuestaIA activo={Boolean(resultado && !resultado.sin_disposicion)} />
       <MascotaIA fase={fase} />
-      <FormularioConCarga
-        action={accion}
-        onSubmit={() => setPaso(0)}
-        className="space-y-4 rounded-2xl border border-border bg-card p-5"
+      <ConfirmarEnvio
+        titulo="¿Enviar otra pregunta?"
+        mensaje={resultado ? "Si envías otra pregunta, desaparecerá la respuesta anterior. ¿Quieres continuar?" : undefined}
       >
-        <fieldset disabled={pendiente}>
-          <legend className="text-sm font-medium">
-            Preguntas de ejemplo
-          </legend>
-          <p id="ejemplos-ayuda" className="mt-1 text-sm text-muted-foreground">
-            Elige una y completa la parte entre corchetes
-          </p>
-          <div className="mt-2 grid gap-2 sm:grid-cols-2">
-            {EJEMPLOS.map((texto) => (
-              <button
-                key={texto}
-                type="button"
-                aria-describedby="ejemplos-ayuda"
-                onClick={() => usarEjemplo(texto)}
-                className="min-h-11 rounded-xl border border-border px-4 py-2.5 text-left text-sm text-primary transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
-              >
-                {texto}
-              </button>
-            ))}
+        <FormularioConCarga
+          action={accion}
+          onSubmit={() => setPaso(0)}
+          className="space-y-4 rounded-2xl border border-border bg-card p-5"
+        >
+          <fieldset disabled={pendiente || !interactivo}>
+            <legend className="text-sm font-medium">
+              Preguntas de ejemplo
+            </legend>
+            <p id="ejemplos-ayuda" className="mt-1 text-sm text-muted-foreground">
+              Elige una y completa la parte entre corchetes
+            </p>
+            <div className="mt-2 grid gap-2 sm:grid-cols-2">
+              {EJEMPLOS.map((texto) => (
+                <button
+                  key={texto}
+                  type="button"
+                  aria-describedby="ejemplos-ayuda"
+                  onClick={() => usarEjemplo(texto)}
+                  className="min-h-11 rounded-xl border border-border px-4 py-2.5 text-left text-sm text-primary transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
+                >
+                  {texto}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          <div>
+            <label htmlFor="pregunta" className="block text-sm font-medium">
+              Tu pregunta
+            </label>
+            <textarea
+              ref={pregunta}
+              id="pregunta"
+              name="pregunta"
+              // Si la consulta falla, conserva el texto para corregirlo o reintentar.
+              key={resultado?.solicitud_id ?? estado.pregunta ?? ""}
+              defaultValue={resultado ? "" : estado.pregunta}
+              disabled={!interactivo}
+              required
+              minLength={5}
+              maxLength={LARGO_MAXIMO}
+              rows={3}
+              placeholder="Por ejemplo: ¿qué debe hacer convivencia ante un caso de ciberacoso?"
+              aria-invalid={estado.errores?.pregunta ? true : undefined}
+              aria-describedby="pregunta-ayuda"
+              className={`mt-1.5 block w-full resize-y rounded-lg border bg-card px-3 py-2 text-sm outline-none transition-colors placeholder:text-muted-foreground/60 focus:border-ring focus:ring-3 focus:ring-ring/15 ${
+                estado.errores?.pregunta ? "border-destructive" : "border-input"
+              }`}
+            />
+            <p
+              id="pregunta-ayuda"
+              className={`mt-1.5 text-sm ${estado.errores?.pregunta ? "text-destructive" : "text-muted-foreground"}`}
+            >
+              {estado.errores?.pregunta ??
+                "Pregunta por lo que dice el reglamento, sin nombres de estudiantes: la IA responde solo con los documentos publicados y vigentes de tu escuela."}
+            </p>
           </div>
-        </fieldset>
-        <div>
-          <label htmlFor="pregunta" className="block text-sm font-medium">
-            Tu pregunta
-          </label>
-          <textarea
-            ref={pregunta}
-            id="pregunta"
-            name="pregunta"
-            // Al responder, el campo conserva lo que se preguntó.
-            key={estado.pregunta ?? ""}
-            defaultValue={estado.pregunta}
-            required
-            minLength={5}
-            maxLength={LARGO_MAXIMO}
-            rows={3}
-            placeholder="Por ejemplo: ¿qué debe hacer convivencia ante un caso de ciberacoso?"
-            aria-invalid={estado.errores?.pregunta ? true : undefined}
-            aria-describedby="pregunta-ayuda"
-            className={`mt-1.5 block w-full resize-y rounded-lg border bg-card px-3 py-2 text-sm outline-none transition-colors placeholder:text-muted-foreground/60 focus:border-ring focus:ring-3 focus:ring-ring/15 ${
-              estado.errores?.pregunta ? "border-destructive" : "border-input"
-            }`}
-          />
-          <p
-            id="pregunta-ayuda"
-            className={`mt-1.5 text-sm ${estado.errores?.pregunta ? "text-destructive" : "text-muted-foreground"}`}
-          >
-            {estado.errores?.pregunta ??
-              "Pregunta por lo que dice el reglamento, sin nombres de estudiantes: la IA responde solo con los documentos publicados y vigentes de tu escuela."}
-          </p>
-        </div>
-        {estado.mensaje && !estado.errores && (
-          <AvisoError>{estado.mensaje}</AvisoError>
-        )}
-        <div className="sm:w-56">
-          <BotonEnviar
-            pendiente={pendiente}
-            textoPendiente="Buscando en el reglamento…"
-          >
-            Consultar
-          </BotonEnviar>
-        </div>
-      </FormularioConCarga>
+          {estado.mensaje && !estado.errores && (
+            <AvisoError>{estado.mensaje}</AvisoError>
+          )}
+          <fieldset disabled={!interactivo} className="sm:w-56">
+            <BotonEnviar
+              pendiente={pendiente}
+              textoPendiente="Buscando en el reglamento…"
+            >
+              Consultar
+            </BotonEnviar>
+          </fieldset>
+        </FormularioConCarga>
+      </ConfirmarEnvio>
 
       {resultado && !pendiente && (
         <section
           aria-live="polite"
           className="space-y-4 rounded-2xl border border-border bg-card p-5"
         >
+          {estado.pregunta && (
+            <div className="border-b border-border pb-4">
+              <h2 className="text-base font-semibold">Pregunta consultada</h2>
+              <p className="mt-1.5 whitespace-pre-wrap break-words text-sm leading-relaxed">
+                {estado.pregunta}
+              </p>
+            </div>
+          )}
           <p className="rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
             Respuesta generada con IA a partir del reglamento publicado de tu
             escuela: revísala con sus citas antes de usarla, porque no reemplaza
