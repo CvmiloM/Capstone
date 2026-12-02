@@ -409,8 +409,7 @@ export default function PaginaInicio() {
                 <li><Link href="/registro" className={claseEnlace}>Registrar mi colegio</Link></li>
                 <li><Link href="/login" className={claseEnlace}>Iniciar sesión</Link></li>
                 <li><Link href="/privacidad" className={claseEnlace}>Privacidad</Link></li>
-                {/* TODO: página de términos */}
-                <li><a href="#" className={claseEnlace}>Términos</a></li>
+                <li><Link href="/terminos" className={claseEnlace}>Términos</Link></li>
               </ul>
               <div className={`lp-sello w-[120px] shrink-0 bg-card p-2`}>
                 <Image
