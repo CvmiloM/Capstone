@@ -77,9 +77,11 @@ export default async function DetalleDeAlerta({
       )}
 
       <p className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm">
-        Esta alerta solo cuenta registros según una regla de la escuela. No
-        diagnostica al estudiante ni aplica sanciones: lo que se haga lo decide
-        el equipo de Convivencia.
+        {a.ambito === "CASO"
+          ? "Esta alerta se genera al cumplirse la condición de vencimiento configurada por el establecimiento."
+          : "Esta alerta se basa en el conteo de situaciones registradas por profesores o por Convivencia, según la categoría y las condiciones de la regla."}{" "}
+        La alerta orienta la revisión del equipo de Convivencia. No predice
+        conductas, clasifica estudiantes ni aplica sanciones.
       </p>
 
       <Seccion titulo="Por qué se generó">

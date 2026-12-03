@@ -169,9 +169,14 @@ export function FormularioComunicacion({
         </Campo>
       )}
 
-      <Campo id="comunicacion_resumen" etiqueta="Resumen" error={errores.resumen}>
+      <Campo
+        id="comunicacion_resumen"
+        etiqueta="Resumen"
+        error={errores.resumen}
+        ayuda="Si eliges a un apoderado, podrá leer este resumen en su portal. Escribe solo lo que corresponda a esa familia."
+      >
         <textarea
-          {...propsControl("comunicacion_resumen", errores.resumen, false, "resumen")}
+          {...propsControl("comunicacion_resumen", errores.resumen, true, "resumen")}
           rows={4}
           maxLength={LARGO_MAXIMO_RESUMEN_COMUNICACION}
           defaultValue={valores.resumen}

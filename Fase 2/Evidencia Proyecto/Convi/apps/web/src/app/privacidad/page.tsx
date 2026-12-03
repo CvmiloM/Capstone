@@ -94,9 +94,11 @@ const APARTADOS: Apartado[] = [
     contenido: (
       <>
         <p>
-          Convi es una plataforma web de convivencia escolar en etapa de piloto,
-          desarrollada por estudiantes de Ingeniería en Informática de Duoc UC,
-          sede San Andrés de Concepción, como su proyecto Capstone.
+          Convi es una plataforma web de convivencia escolar desarrollada por
+          estudiantes de Ingeniería en Informática de Duoc UC, sede San Andrés
+          de Concepción, como proyecto Capstone. Se ha probado con datos
+          sintéticos. El uso con datos reales se acordará previamente con el
+          establecimiento si se realiza un piloto.
         </p>
         <p>
           Cada colegio decide qué registra en Convi y es el responsable de los
@@ -276,16 +278,26 @@ const APARTADOS: Apartado[] = [
   },
   {
     id: "plazo",
-    titulo: "Cuánto tiempo se guardan",
+    titulo: "Cuánto tiempo se conservarían los expedientes",
     contenido: (
       <>
         <p>
-          Los datos se conservan mientras el colegio use Convi, porque el
-          historial de convivencia de cada estudiante es parte de su expediente.
+          Para un futuro uso con datos reales, proponemos conservar los
+          expedientes de convivencia y sus evidencias mientras el estudiante
+          siga matriculado y hasta <strong>dos años desde su egreso o retiro</strong>,
+          siempre que sigan siendo necesarios. Si dejan de serlo antes, se
+          eliminarán o anonimizarán. Si una obligación legal o una reclamación
+          exige conservar antecedentes, se aplicará el plazo que corresponda.
         </p>
         <p>
-          Si el colegio deja de usar Convi, puede pedir una copia de sus datos y
-          su eliminación.
+          Los plazos definitivos, incluidos los de los respaldos, se acordarán
+          con el sostenedor y se informarán a las familias antes de usar Convi
+          con datos reales. Para comparar tendencias a lo largo del tiempo, se
+          podrán conservar totales anónimos por mes y categoría.
+        </p>
+        <p>
+          Si el establecimiento deja de usar Convi, puede solicitar la
+          devolución de los datos y su eliminación cuando corresponda.
         </p>
       </>
     ),
@@ -306,8 +318,16 @@ const APARTADOS: Apartado[] = [
           responderla.
         </p>
         <p>
-          Cuando se trata de un estudiante menor de edad, la solicitud la hace
-          su apoderado.
+          Si alguien presenta una solicitud en nombre de un estudiante, el
+          establecimiento verifica si está facultado para representarlo.
+        </p>
+        <p>
+          Para consultas sobre los datos de tu cuenta o sobre esta política,
+          escribe a{" "}
+          <EnlaceTexto href="mailto:privacidad@convi.tech">
+            privacidad@convi.tech
+          </EnlaceTexto>
+          . Evita adjuntar expedientes o evidencias escolares al primer correo.
         </p>
       </>
     ),
@@ -356,7 +376,7 @@ export default function PaginaPrivacidad() {
     <PaginaLegal
       titulo="Privacidad"
       bajada="Cómo cuida Convi los datos de cada colegio, de sus estudiantes y de sus familias."
-      actualizada="1 de diciembre de 2026"
+      actualizada="3 de diciembre de 2026"
       enCorto={EN_CORTO}
       apartados={APARTADOS}
     />

@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 import { numeroPagina, obtenerHistorial, type Evento } from "../../../datos";
 import { Paginacion } from "../../../paginacion";
 import {
-  Descargar, EnlaceCaso, EnlaceSituacion, ESTADOS_CASO, ESTADOS_COMPROMISO, ESTADOS_COMUNICACION, ESTADOS_SITUACION, SinAcceso, SinRegistros,
-  SoloLectura, TIPOS_COMUNICACION, TIPOS_ENCUENTRO, TituloPantalla, fechaCorta, rutaArchivoCaso, rutaPupilo,
+  EnlaceCaso, EnlaceSituacion, ESTADOS_CASO, ESTADOS_COMPROMISO, ESTADOS_COMUNICACION, ESTADOS_SITUACION, SinAcceso, SinRegistros,
+  SoloLectura, TIPOS_COMUNICACION, TIPOS_ENCUENTRO, TituloPantalla, fechaCorta, rutaPupilo,
 } from "../../../piezas";
 
 export const metadata: Metadata = { title: "Historial de convivencia" };
@@ -17,7 +17,7 @@ const ESTILOS: Record<string, { punto: string; insignia: string }> = {
   ACTUACION: { punto: "border-verde", insignia: "border-verde/40 text-verde" },
   COMPROMISO: { punto: "border-amarillo", insignia: "border-amarillo text-pizarra" },
   COMUNICACION: { punto: "border-pizarra", insignia: "border-pizarra/40 text-pizarra" },
-  DOCUMENTO: { punto: "border-ring", insignia: "border-ring/40 text-primary" },
+  OTRO: { punto: "border-ring", insignia: "border-ring/40 text-primary" },
 };
 const REALIZADAS: Record<string, string> = { ENTREVISTA: "Entrevista realizada", REUNION: "Reunión realizada", MEDIACION: "Mediación realizada", INTERVENCION: "Intervención realizada", SEGUIMIENTO: "Seguimiento realizado", ACOMPANAMIENTO: "Acompañamiento realizado" };
 
@@ -41,7 +41,7 @@ function contenido(id: string, r: Evento): { insignia: string; titulo: ReactNode
     case "COMUNICACION":
       return { insignia: "Comunicación", titulo: `${TIPOS_COMUNICACION[r.titulo] ?? "Comunicación"}${r.detalle ? ` · ${r.detalle}` : ""}`, apoyo: [r.estado ? ESTADOS_COMUNICACION[r.estado] ?? null : null, caso] };
     default:
-      return { insignia: "Documento", titulo: r.titulo, apoyo: [caso] };
+      return { insignia: "Registro", titulo: r.titulo, apoyo: [caso] };
   }
 }
 
@@ -53,10 +53,10 @@ export default async function Historial({ params, searchParams }: { params: Prom
   return <>
     <TituloPantalla titulo="Historial de convivencia" />
     <SoloLectura>Estás viendo el historial de convivencia de {datos.estudiante} en modo solo lectura</SoloLectura>
-    {!datos.elementos.length ? <SinRegistros icono="historial" titulo="Todavía no hay registros" texto="Aquí aparecerán las situaciones en que participa tu pupilo y lo que se haga en sus casos: encuentros, compromisos, comunicaciones y documentos" /> :
+    {!datos.elementos.length ? <SinRegistros icono="historial" titulo="Todavía no hay registros" texto="Aquí aparecerán las situaciones en que participa tu pupilo y lo que se haga en sus casos: encuentros, compromisos y comunicaciones" /> :
       <ol aria-label="Registros, del más reciente al más antiguo" className="relative space-y-3 before:absolute before:top-2 before:bottom-2 before:left-[7px] before:w-0.5 before:rounded-full before:bg-border">
         {datos.elementos.map((r) => {
-          const estilo = ESTILOS[r.tipo] ?? ESTILOS.DOCUMENTO;
+          const estilo = ESTILOS[r.tipo] ?? ESTILOS.OTRO;
           const { insignia, titulo, apoyo } = contenido(id, r);
           const datosApoyo = apoyo.filter(Boolean);
           return <li key={`${r.tipo}-${r.id}`} className="relative pl-7">
@@ -67,7 +67,6 @@ export default async function Historial({ params, searchParams }: { params: Prom
                 <span className={`inline-flex rounded-full border bg-card px-2.5 py-0.5 text-[0.7rem] font-semibold uppercase tracking-wider ${estilo.insignia}`}>{insignia}</span>
                 <h2 className="mt-2 line-clamp-3 font-sans text-[0.95rem] font-medium break-words text-foreground">{titulo}</h2>
                 {datosApoyo.length > 0 && <p className="mt-1 flex flex-wrap gap-x-1.5 text-sm text-muted-foreground">{datosApoyo.map((d, i) => <span key={i} className="flex gap-x-1.5">{i > 0 && <span aria-hidden="true">·</span>}<span>{d}</span></span>)}</p>}
-                {r.documentos.length > 0 && <ul aria-label="Documentos" className="mt-3 flex flex-wrap gap-2">{r.documentos.map((d) => <li key={d.id} className="max-w-full"><Descargar href={rutaArchivoCaso(id, d.caso_id, d.id)} titulo={d.titulo} compacto /></li>)}</ul>}
               </div>
             </article>
           </li>;

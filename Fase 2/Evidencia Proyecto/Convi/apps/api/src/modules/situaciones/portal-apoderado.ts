@@ -44,13 +44,12 @@ export type RegistroPortal = {
   fecha: string;
   descripcion: string;
   estado: string | null;
-  archivo: string | null;
-  tamano_bytes: number | null;
 };
 
-// El apoderado ve las comunicaciones enviadas o registradas, nunca los
-// borradores ni los correos pendientes o que no se pudieron enviar.
-export const COMUNICACION_VISIBLE = `estado_entrega IN ('NO_APLICA','ENVIADO','ENTREGADO')`;
+// Solo comunicaciones registradas o enviadas a esta cuenta.
+export const COMUNICACION_VISIBLE = `cm.estado_entrega IN ('NO_APLICA','ENVIADO','ENTREGADO')
+    AND cm.persona_destinataria_id=(SELECT m.persona_id FROM convi.membresias_establecimiento m
+      WHERE m.id=convi.membresia_actual())`;
 
 // Lista cerrada de antecedentes de negocio, nunca las filas técnicas de auditoría o IA.
 export const REGISTROS_PORTAL = `
@@ -58,25 +57,23 @@ export const REGISTROS_PORTAL = `
     CASE WHEN v.tipo='ACTUACION' THEN concat_ws(E'\n',a.tipo_actuacion,a.objetivo,a.descripcion,a.resultado,a.proxima_accion)
          WHEN v.tipo='COMPROMISO' THEN concat_ws(E'\n',co.descripcion,co.nota_cumplimiento)
          ELSE v.descripcion END AS descripcion,
-    coalesce(a.estado,co.estado) AS estado,ar.nombre_original AS archivo,ar.tamano_bytes
+    coalesce(a.estado,co.estado) AS estado
   FROM convi.vw_cronologia_caso v
   LEFT JOIN convi.actuaciones a ON v.tipo='ACTUACION' AND a.id=v.origen_id
   LEFT JOIN convi.compromisos co ON v.tipo='COMPROMISO' AND co.id=v.origen_id
-  LEFT JOIN convi.evidencias ev ON v.tipo='EVIDENCIA' AND ev.id=v.origen_id
-  LEFT JOIN convi.archivos ar ON ar.id=ev.archivo_id
   LEFT JOIN convi.comunicaciones cm ON v.tipo='COMUNICACION' AND cm.id=v.origen_id
   WHERE v.caso_id=$1 AND v.tipo IN ('APERTURA','SITUACION','REVISION','ESTADO','ACTUACION','COMPROMISO',
-    'COMPROMISO_REVISADO','COMUNICACION','EVIDENCIA','PROTOCOLO','ACLARACION','RESPUESTA_ACLARACION')
-    AND (v.tipo<>'COMUNICACION' OR cm.${COMUNICACION_VISIBLE})
+    'COMPROMISO_REVISADO','COMUNICACION','PROTOCOLO','ACLARACION','RESPUESTA_ACLARACION')
+    AND (v.tipo<>'COMUNICACION' OR (${COMUNICACION_VISIBLE}))
   UNION ALL
-  SELECT pa.id,'PARTICIPANTE',pa.activo_desde,p.nombres||' '||p.apellidos||' · '||pa.rol_contextual,NULL,NULL,NULL
+  SELECT pa.id,'PARTICIPANTE',pa.activo_desde,p.nombres||' '||p.apellidos||' · '||pa.rol_contextual,NULL
   FROM convi.participaciones pa JOIN convi.personas p ON p.id=pa.persona_id
   LEFT JOIN convi.situaciones s ON s.id=pa.situacion_id
   LEFT JOIN convi.actuaciones a ON a.id=pa.actuacion_id
   WHERE (pa.caso_id=$1 OR s.caso_id=$1 OR a.caso_id=$1) AND pa.activo_hasta IS NULL AND pa.activo_desde<=now()
   UNION ALL
-  SELECT pl.id,'PLAN',pl.creado_en,pl.objetivo,pl.estado,NULL,NULL
+  SELECT pl.id,'PLAN',pl.creado_en,pl.objetivo,pl.estado
   FROM convi.planes_intervencion pl WHERE pl.caso_id=$1
   UNION ALL
-  SELECT ac.id,'ACCION_PLAN',ac.creado_en,concat_ws(E'\n',ac.descripcion,ac.notas),ac.estado,NULL,NULL
+  SELECT ac.id,'ACCION_PLAN',ac.creado_en,concat_ws(E'\n',ac.descripcion,ac.notas),ac.estado
   FROM convi.acciones_plan_intervencion ac JOIN convi.planes_intervencion pl ON pl.id=ac.plan_intervencion_id WHERE pl.caso_id=$1`;

@@ -3,7 +3,7 @@ import { EnlaceConCarga as Link } from "@/app/components/actividad";
 import { Icono } from "@/app/components/icono";
 import { numeroPagina, obtenerSituaciones } from "../../../datos";
 import { Paginacion } from "../../../paginacion";
-import { EstadoSituacion, SinAcceso, SinRegistros, SoloLectura, TituloPantalla, fechaCorta, hora, plural, rutaPupilo } from "../../../piezas";
+import { EstadoSituacion, SinAcceso, SinRegistros, SoloLectura, TituloPantalla, fechaCorta, hora, rutaPupilo } from "../../../piezas";
 
 export const metadata: Metadata = { title: "Situaciones" };
 
@@ -26,8 +26,6 @@ export default async function Situaciones({ params, searchParams }: { params: Pr
             <span className="mt-0.5 block text-sm text-muted-foreground">{[`${fechaCorta(s.fecha, zona)} · ${hora(s.fecha, zona)}`, s.lugar, s.categoria].filter(Boolean).join(" · ")}</span>
             <span className="mt-2 line-clamp-2 text-sm break-words text-foreground">{s.relato}</span>
             <span className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs font-medium text-muted-foreground">
-              {s.imagenes > 0 && <span className="inline-flex items-center gap-1"><Icono nombre="imagen" className="size-3.5" />{plural(s.imagenes, "imagen", "imágenes")}</span>}
-              {s.archivos > s.imagenes && <span className="inline-flex items-center gap-1"><Icono nombre="documentos" className="size-3.5" />{plural(s.archivos - s.imagenes, "archivo", "archivos")}</span>}
               {s.caso_codigo && <span className="whitespace-nowrap">Caso {s.caso_codigo}</span>}
             </span>
           </span>
