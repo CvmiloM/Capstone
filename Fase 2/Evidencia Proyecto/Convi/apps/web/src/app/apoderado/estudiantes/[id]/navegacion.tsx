@@ -12,7 +12,6 @@ const SECCIONES: { parte: string; texto: string; icono: NombreIcono }[] = [
   { parte: "historial", texto: "Historial de convivencia", icono: "historial" },
   { parte: "situaciones", texto: "Situaciones", icono: "bandera" },
   { parte: "casos", texto: "Casos", icono: "carpeta" },
-  { parte: "documentos", texto: "Documentos y actas", icono: "documentos" },
   { parte: "reuniones", texto: "Reuniones", icono: "anios" },
   { parte: "comunicaciones", texto: "Comunicaciones", icono: "mensaje" },
   { parte: "acceso", texto: "Mi acceso", icono: "candado" },

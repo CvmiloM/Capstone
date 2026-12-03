@@ -289,7 +289,14 @@ export function FormularioRegla({
       )}
 
       {!cuentaVencidos(tipo) && (
-        <Lista name="categoria_id" etiqueta="Categoría" valor={categoria} alCambiar={setCategoria} error={errores.categoria_id}>
+        <Lista
+          name="categoria_id"
+          etiqueta="Categoría"
+          valor={categoria}
+          alCambiar={setCategoria}
+          error={errores.categoria_id}
+          ayuda="La regla cuenta las situaciones de la categoría elegida, según los registros de profesores y del equipo de Convivencia. Si se cumple la condición, se genera un aviso para revisar."
+        >
           <option value="">Todas las categorías</option>
           {opcionesCategoria.map((c) => (
             <option key={c.id} value={c.id}>

@@ -14,8 +14,6 @@ import { randomUUID } from 'node:crypto';
 import type { PoolClient } from 'pg';
 import type { Perfil, Sesion } from '../../common/sesion.js';
 import { CuentaService } from '../../database/cuenta.service.js';
-import { comprobarCasoHijo } from './portal-apoderado.js';
-import { ARCHIVO_SITUACION_PUPILO } from './pupilo-apoderado.js';
 import {
   validarActa,
   validarCorreccion,
@@ -525,64 +523,6 @@ export class EvidenciasService {
       },
     );
     return this.leerArchivo(sesion, archivo);
-  }
-
-  descargarApoderado(
-    sesion: Sesion,
-    estudianteId: string,
-    casoId: string,
-    evidenciaId: string,
-  ) {
-    return this.cuentas.operar(
-      sesion,
-      { tipo: 'caso', id: casoId, estudianteId, perfiles: ['APODERADO'] },
-      async (db) => {
-        await comprobarCasoHijo(db, estudianteId, casoId);
-        const { rows } = await db.query<{
-          nombre: string;
-          mime: string;
-          clave: string;
-          espacio: string;
-        }>(
-          `SELECT ar.nombre_original AS nombre,ar.tipo_mime AS mime,ar.clave_almacenamiento AS clave,ar.bucket_id AS espacio
-         FROM convi.vw_evidencias_contexto ev JOIN convi.archivos ar ON ar.id=ev.archivo_id
-         WHERE ev.id=$1 AND ev.caso_contexto_id=$2`,
-          [evidenciaId, casoId],
-        );
-        if (!rows[0])
-          throw new NotFoundException(
-            'La evidencia no existe o no tienes permiso para descargarla',
-          );
-        // La cuenta y el vínculo se comprueban en cada descarga, sin emitir URLs reutilizables.
-        return this.leerArchivo(sesion, rows[0]);
-      },
-    );
-  }
-
-  // Portal del apoderado: archivo de una situación en que participa su pupilo.
-  descargarSituacionApoderado(
-    sesion: Sesion,
-    estudianteId: string,
-    situacionId: string,
-    evidenciaId: string,
-  ) {
-    return this.cuentas.operar(
-      sesion,
-      { tipo: 'estudiante', id: estudianteId, perfiles: ['APODERADO'] },
-      async (db) => {
-        const { rows } = await db.query<{
-          nombre: string;
-          mime: string;
-          clave: string;
-          espacio: string;
-        }>(ARCHIVO_SITUACION_PUPILO, [estudianteId, situacionId, evidenciaId]);
-        if (!rows[0])
-          throw new NotFoundException(
-            'La evidencia no existe o no tienes permiso para descargarla',
-          );
-        return this.leerArchivo(sesion, rows[0]);
-      },
-    );
   }
 
   private async leerArchivo(

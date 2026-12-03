@@ -20,15 +20,15 @@ export const metadata: Metadata = {
  */
 const EN_CORTO = [
   {
-    titulo: "Un piloto en desarrollo",
+    titulo: "Pruebas con datos sintéticos",
     texto:
       "Convi es un proyecto Capstone de Duoc UC que todavía puede cambiar y mejorar.",
     clase: "bg-menta text-tinta",
   },
   {
-    titulo: "El colegio manda",
+    titulo: "El establecimiento decide",
     texto:
-      "Cada colegio decide qué registra, quién tiene cuenta y qué ve cada apoderado.",
+      "Cada establecimiento gestiona sus registros de convivencia y autoriza quién accede.",
     clase: "bg-amarillo text-tinta",
   },
   {
@@ -57,12 +57,14 @@ const APARTADOS: Apartado[] = [
           Duoc UC, sede San Andrés de Concepción, como su proyecto Capstone.
         </p>
         <p>
-          Está en etapa de piloto: sus funciones pueden cambiar mientras se
-          prueba con los colegios.
+          Convi se ha probado con datos sintéticos. Si se acuerda un piloto,
+          las condiciones para usar datos reales se definirán con el
+          establecimiento antes de comenzar.
         </p>
         <p>
-          Usar Convi implica aceptar estos términos y la{" "}
-          <EnlaceTexto href="/privacidad">política de privacidad</EnlaceTexto>.
+          Estos términos regulan el uso de Convi. La{" "}
+          <EnlaceTexto href="/privacidad">política de privacidad</EnlaceTexto>{" "}
+          explica cómo se tratan los datos personales.
         </p>
       </>
     ),
@@ -176,7 +178,7 @@ const APARTADOS: Apartado[] = [
     contenido: (
       <Lista
         items={[
-          "Como es un piloto, Convi puede tener interrupciones, mantenciones o cambios en sus funciones.",
+          "Convi puede tener interrupciones, mantenciones o cambios en sus funciones.",
           "La plataforma hace una copia de respaldo diaria de la base de datos y de los archivos.",
           "Convi está pensado para usarse desde el navegador de un computador.",
         ]}
@@ -227,9 +229,10 @@ const APARTADOS: Apartado[] = [
           decisiones que se toman con ellos son responsabilidad del colegio.
         </p>
         <p>
-          El equipo de Convi corrige los errores de la plataforma que se le
-          informen, pero durante el piloto no garantiza un funcionamiento sin
-          interrupciones.
+          El equipo de Convi presta soporte técnico y gestiona los errores de
+          la plataforma. Si detecta una vulneración de seguridad que afecte
+          datos tratados por encargo de un establecimiento, avisa al contacto
+          designado por ese establecimiento.
         </p>
       </>
     ),
@@ -258,7 +261,7 @@ export default function PaginaTerminos() {
     <PaginaLegal
       titulo="Términos"
       bajada="Las reglas para usar Convi: qué le corresponde al colegio, a cada usuario y a la plataforma."
-      actualizada="1 de diciembre de 2026"
+      actualizada="2 de diciembre de 2026"
       enCorto={EN_CORTO}
       apartados={APARTADOS}
     />

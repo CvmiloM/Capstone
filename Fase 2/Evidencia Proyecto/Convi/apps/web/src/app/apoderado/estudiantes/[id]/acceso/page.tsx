@@ -7,7 +7,6 @@ export const metadata: Metadata = { title: "Mi acceso" };
 
 const PUEDE = [
   "Consultar el historial de convivencia, los casos y sus antecedentes",
-  "Descargar los documentos y actas de sus casos",
   "Revisar las reuniones programadas y las comunicaciones del establecimiento",
 ];
 const NO_PUEDE = [
@@ -60,6 +59,6 @@ export default async function MiAcceso({ params }: { params: Promise<{ id: strin
         <ul className="mt-3 space-y-2 text-sm">{NO_PUEDE.map((t) => <li key={t} className="flex gap-2.5"><Icono nombre="candado" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />{t}</li>)}</ul>
       </section>
     </div>
-    <p className="mt-4 flex gap-3 rounded-xl bg-accent px-4 py-3 text-sm text-accent-foreground"><Icono nombre="info" className="mt-0.5 size-4 shrink-0" /><span>Si necesitas renovar tu acceso, corregir tus datos o tienes dudas sobre un caso, comunícate con {datos.escuela}</span></p>
+    <p className="mt-4 flex gap-3 rounded-xl bg-accent px-4 py-3 text-sm text-accent-foreground"><Icono nombre="info" className="mt-0.5 size-4 shrink-0" /><span>Si necesitas renovar tu acceso, corregir tus datos o tienes dudas sobre un caso, comunícate con {datos.escuela}{datos.correo_contacto && <> en <a className="font-semibold break-all underline underline-offset-2" href={`mailto:${encodeURIComponent(datos.correo_contacto).replace("%40", "@")}`}>{datos.correo_contacto}</a></>}.</span></p>
   </>;
 }

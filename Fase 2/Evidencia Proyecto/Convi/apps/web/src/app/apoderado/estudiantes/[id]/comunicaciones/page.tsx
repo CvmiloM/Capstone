@@ -12,8 +12,8 @@ export default async function Comunicaciones({ params, searchParams }: { params:
   if (!datos) return <SinAcceso />;
   const zona = datos.zona_horaria;
   return <>
-    <TituloPantalla titulo="Comunicaciones" descripcion={`Comunicaciones enviadas o registradas por el establecimiento en los casos de ${datos.estudiante}`} />
-    {!datos.elementos.length ? <SinRegistros icono="mensaje" titulo="No hay comunicaciones" texto="Aquí aparecerán los correos, llamadas y conversaciones que el equipo de Convivencia registre en los casos de tu pupilo" /> :
+    <TituloPantalla titulo="Comunicaciones" descripcion={`Comunicaciones que el establecimiento te ha dirigido sobre ${datos.estudiante}`} />
+    {!datos.elementos.length ? <SinRegistros icono="mensaje" titulo="No hay comunicaciones" texto="Aquí encontrarás los correos que Convivencia te envíe y los resúmenes de las comunicaciones que registre contigo" /> :
       <ul className="space-y-3">{datos.elementos.map((c) => <li key={c.id}>
         {/* Sin asunto, el título es el tipo y no se repite en la línea de apoyo. */}
         <article className="rounded-2xl border border-border bg-card p-4 shadow-tarjeta sm:p-5">
@@ -23,7 +23,7 @@ export default async function Comunicaciones({ params, searchParams }: { params:
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <h2 className="font-sans text-base font-semibold break-words">{c.asunto ?? TIPOS_COMUNICACION[c.tipo] ?? "Comunicación"}</h2>
                 <span className="flex flex-wrap gap-1.5">
-                  {c.para_usted && <span className="rounded-full bg-verde/10 px-2.5 py-1 text-xs font-medium text-verde">Dirigida a ti</span>}
+                  <span className="rounded-full bg-verde/10 px-2.5 py-1 text-xs font-medium text-verde">Dirigida a ti</span>
                   <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">{ESTADOS_COMUNICACION[c.estado] ?? c.estado}</span>
                 </span>
               </div>

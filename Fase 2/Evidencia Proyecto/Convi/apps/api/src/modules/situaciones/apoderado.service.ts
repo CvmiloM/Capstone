@@ -12,7 +12,6 @@ import {
 import {
   DETALLE_SITUACION_PUPILO,
   PAGINA_COMUNICACIONES,
-  PAGINA_DOCUMENTOS,
   PAGINA_HISTORIAL,
   PAGINA_REUNIONES,
   PAGINA_SITUACIONES,
@@ -159,7 +158,7 @@ export class ApoderadoService {
           ).rows[0].total,
         );
         const { rows } = await db.query<RegistroPortal>(
-          `SELECT id,tipo,fecha,descripcion,estado,archivo,tamano_bytes::int FROM (${REGISTROS_PORTAL}) r
+          `SELECT id,tipo,fecha,descripcion,estado FROM (${REGISTROS_PORTAL}) r
         ORDER BY fecha DESC NULLS LAST,tipo,id DESC LIMIT 50 OFFSET $2`,
           [casoId, (pagina - 1) * 50],
         );
@@ -214,7 +213,7 @@ export class ApoderadoService {
     );
   }
 
-  // Una situación del pupilo con su relato y sus archivos.
+  // Una situación del pupilo con su relato.
   situacion(sesion: Sesion, estudianteId: string, situacionId: string) {
     return this.cuentas.operar(
       sesion,
@@ -231,14 +230,6 @@ export class ApoderadoService {
         return rows[0];
       },
     );
-  }
-
-  documentos(
-    sesion: Sesion,
-    estudianteId: string,
-    consulta: Record<string, unknown>,
-  ) {
-    return this.paginaPupilo(sesion, estudianteId, consulta, PAGINA_DOCUMENTOS);
   }
 
   reuniones(
